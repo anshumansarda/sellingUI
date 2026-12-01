@@ -1,19 +1,21 @@
 # Carrousel — a curated collection
 
-A store you browse like a real shop. Four departments, each with its own display, each looping forever:
+A store you walk around in. You land in a white gallery room and turn to look at its four walls; each wall is a department with its own fixture and finish:
 
-| Department | Display | How you move |
-|---|---|---|
-| **Clothes** | Garments hang from wire hooks on a steel rail. The centre piece and its two neighbours sit in one straight line; beyond them the rail curves away like a ring. | Scroll, drag or swipe left/right. Garments swing with the motion. |
-| **Bags** | A limewashed wall of oak peg rails. Bags hang from brass pegs, staggered like a boutique wall. | Scroll, drag or swipe up/down through the wall. The row in front shows names and prices. |
-| **Watches** | A walnut watch box with suede cushions and brass name plates. The watch in front lifts out of its cushion and turns to face you. | Scroll, drag or swipe left/right along the box. |
-| **Accessories** | White stone gallery plinths in a gentle arc, each piece floating above its plinth under a spotlight. | Scroll, drag or swipe left/right. |
+| Wall | Fixture |
+|---|---|
+| **Clothes** | A steel rail on a plaster wall, garments on wire hooks |
+| **Bags** | Oak peg rails on limewash, bags hanging from brass pegs |
+| **Watches** | A dark walnut-panelled wall with a lit vitrine of watches on suede cushions |
+| **Accessories** | Matte black podiums under spotlights on a warm greige wall |
 
-- **Click / tap a piece** to bring it to the front, and again to take a closer look. The piece flies off the display into a quick-look card with sizes, **Add to bag** (it turns green with a ✓) and a **View bag** link. ‹ › arrows (or ← →) step through the department.
-- **Full details →** opens the product page: swipeable photo gallery, real description, options with sold-out sizes crossed out, a **View at ⟨store⟩ ↗** link to the real product, and more pieces from the department. On phones a slim buy bar follows you down the page.
-- **Bag** (top right): count badge, drawer with quantity and remove. **Checkout** lists your pieces grouped by store with a **Buy ↗** link for each. Carrousel curates; each house sells and ships its own pieces.
-- Keyboard: ← → / ↑ ↓ to browse, Enter to open the piece in front, Esc to close.
-- Phone layout: the centre piece fills the screen with its neighbours peeking in, the department switcher spans the bottom, and quick look becomes a bottom sheet.
+- **In the store:** drag, swipe or scroll to turn; arrow keys turn a wall at a time. Hover a fixture and it says "Step in"; click it and you walk up to it.
+- **In a department:** the endless display for that department (curved clothes rail, bag wall, watch box, podium row). Scroll, drag or swipe to browse; click a piece to bring it forward, and again for a closer look with sizes and *Add to bag*.
+- **Simple view** (top right, in any department): an editorial page. The chosen piece hangs in front with the rest receding along the rail; name, short description, specs, sizes and price sit beside it. Scroll, swipe or use the arrows to move through the pieces. The choice is remembered.
+- **Product page:** photo gallery, the real description, sizes with sold-out ones crossed out, and a link to the product on the maker's site.
+- **Bag:** a printed receipt that feeds out from under the bag icon: numbered lines, quantities, total, barcode. *Checkout* prints where to pay for each piece, since every house sells and ships its own.
+- **Store** in the bottom bar (or Esc) walks you back out into the room.
+- Phones get the same room (swipe to turn), a stacked simple view, and the receipt across the screen.
 
 ## Real data
 
@@ -34,8 +36,10 @@ static/                  ← the whole website
   css/style.css
   js/data.js             ← catalogue + helpers
   js/loop.js             ← infinite loop input (wheel, drag, flick, keys, snapping) + spring physics
-  js/scenes.js           ← Rack, Wall, Box, Vitrine displays (DOM + CSS 3D)
-  js/ui.js               ← switcher, quick look, product page, bag, checkout, router
+  js/room.js             ← the walk-around store room (CSS 3D, camera, culling)
+  js/scenes.js           ← Rack, Wall, Box, Vitrine department displays (DOM + CSS 3D)
+  js/simple.js           ← the simple (editorial) view
+  js/ui.js               ← room/department flow, quick look, product page, receipt, router
   data/catalog.json      ← scraped catalogue (catalog.js is the same data as a script)
   img/<id>/cut.webp      ← transparent cutout used on the displays
   img/<id>/1..4.webp     ← product-page photos
@@ -77,7 +81,8 @@ The picks live in `CURATION` at the top of `scraper/scrape.py`: `(store, product
 
 ## Notes
 
-- No build tooling and no 3D library: the displays are DOM elements placed with CSS 3D transforms each frame, so images stay crisp and taps hit the real element.
+- No build tooling and no 3D library: the room and displays are DOM elements placed with CSS 3D transforms, so images stay crisp and taps hit the real element. GSAP (from cdnjs) drives the camera moves; if it can't load, a built-in tween takes over.
+- Type: Instrument Serif, Geist and Geist Mono (the receipt), from Google Fonts.
 - Honors `prefers-reduced-motion` (no swinging or floating).
 - The bag is stored in the browser (`localStorage`).
 - Product names, prices and photos belong to their brands and retailers. This is a demo storefront UI; use licensed imagery or affiliate feeds before running it commercially.

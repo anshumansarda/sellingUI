@@ -42,6 +42,50 @@
   CR.isPhone = () => window.innerWidth < 720;
   CR.reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  /* Tween numbers on an object. Uses GSAP when it loaded, otherwise a small rAF fallback.
+     Eases follow the house curves: "ui", "enter" (entrances), "travel" (camera moves). */
+  const EASES = {
+    ui: [0.2, 0.8, 0.2, 1],
+    enter: [0.22, 1, 0.36, 1],
+    travel: [0.65, 0, 0.35, 1],
+  };
+  const GSAP_EASE = { ui: "power3.out", enter: "expo.out", travel: "power2.inOut" };
+  function bezier([x1, y1, x2, y2]) {
+    const a = (p1, p2) => 1 - 3 * p2 + 3 * p1, b = (p1, p2) => 3 * p2 - 6 * p1, c = (p1) => 3 * p1;
+    const at = (t, p1, p2) => ((a(p1, p2) * t + b(p1, p2)) * t + c(p1)) * t;
+    const slope = (t, p1, p2) => 3 * a(p1, p2) * t * t + 2 * b(p1, p2) * t + c(p1);
+    return (x) => {
+      let t = x;
+      for (let i = 0; i < 6; i++) {
+        const s = slope(t, x1, x2);
+        if (!s) break;
+        t -= (at(t, x1, x2) - x) / s;
+      }
+      return at(clampT(t), y1, y2);
+    };
+  }
+  const clampT = (t) => Math.max(0, Math.min(1, t));
+  CR.tween = (obj, to, { duration = 0.6, ease = "ui", onUpdate, onComplete } = {}) => {
+    if (CR.reducedMotion) duration = Math.min(duration, 0.01);
+    if (window.gsap) {
+      window.gsap.killTweensOf(obj);
+      return window.gsap.to(obj, { ...to, duration, ease: GSAP_EASE[ease] || ease, onUpdate, onComplete });
+    }
+    const from = {}, keys = Object.keys(to), fn = bezier(EASES[ease] || EASES.ui);
+    keys.forEach((k) => (from[k] = obj[k]));
+    const t0 = performance.now();
+    obj.__tw = t0;
+    const step = (now) => {
+      if (obj.__tw !== t0) return;
+      const p = clampT((now - t0) / (duration * 1000)), e = fn(p);
+      keys.forEach((k) => (obj[k] = from[k] + (to[k] - from[k]) * e));
+      onUpdate && onUpdate();
+      if (p < 1) requestAnimationFrame(step);
+      else onComplete && onComplete();
+    };
+    requestAnimationFrame(step);
+  };
+
   // Category-friendly "type" line, e.g. "Outerwear", "Shoulder bag"
   CR.kind = (p) => {
     const t = (p.type || "").toLowerCase();
