@@ -9,7 +9,7 @@ A store you walk around in. You land in a white gallery room and turn to look at
 | **Watches** | A dark walnut-panelled wall with a lit vitrine of watches on suede cushions |
 | **Accessories** | Matte black podiums under spotlights on a warm greige wall |
 
-- **In the store:** drag, swipe or scroll to turn; arrow keys turn a wall at a time. Hover a fixture and it says "Step in"; click it and you walk up to it.
+- **In the store:** drag, swipe or scroll to turn. Each scroll or swipe turns one wall (trackpad momentum is ignored, so it never overshoots); arrow keys do the same. Hover a fixture and it says "Step in"; click it and you walk up to it.
 - **In a department:** the endless display for that department (curved clothes rail, bag wall, watch box, podium row). Scroll, drag or swipe to browse; click a piece to bring it forward, and again for a closer look with sizes and *Add to bag*.
 - **Simple view** (top right, in any department): an editorial page. The chosen piece hangs in front with the rest receding along the rail; name, short description, specs, sizes and price sit beside it. Scroll, swipe or use the arrows to move through the pieces. The choice is remembered.
 - **Product page:** photo gallery, the real description, sizes with sold-out ones crossed out, and a link to the product on the maker's site.

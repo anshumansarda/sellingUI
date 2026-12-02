@@ -364,8 +364,9 @@ body:not(.ready) .intro-title, body:not(.ready) .intro-sub { animation: none; }
 body[data-hot="clothes"] .sign[data-cat="clothes"] em, body[data-hot="bags"] .sign[data-cat="bags"] em,
 body[data-hot="watches"] .sign[data-cat="watches"] em, body[data-hot="accessories"] .sign[data-cat="accessories"] em { opacity: 1; transform: none; }
 
-.piece img, .piece-shadow img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.piece-shadow img { filter: brightness(0) blur(8px); opacity: 0.17; }
+.piece img { width: 100%; height: 100%; object-fit: contain; display: block; }
+/* soft shadows are gradients, not CSS filters: a filter on a 3D layer re-rasterises every frame while you turn */
+.piece-shadow { border-radius: 50%; background: radial-gradient(closest-side, rgba(40, 28, 14, 0.3), rgba(40, 28, 14, 0.16) 58%, transparent); }
 .rail3d { border-radius: 3px; background: linear-gradient(#ffffff, #c4c6c9 30%, #85878b 62%, #5f6165 80%, #b8babd); }
 .rail-arm { background: linear-gradient(#c9cbce, #7d7f83); }
 .rail-plate { border-radius: 2px; background: linear-gradient(90deg, #9a9ca0, #e6e7e8, #8a8c90); }
@@ -395,7 +396,11 @@ body[data-hot="watches"] .sign[data-cat="watches"] em, body[data-hot="accessorie
   background: linear-gradient(115deg, rgba(255, 255, 255, 0) 28%, rgba(255, 255, 255, 0.16) 40%, rgba(255, 255, 255, 0) 52%), rgba(255, 255, 255, 0.03);
 }
 .spot-pool { background: radial-gradient(closest-side, rgba(255, 250, 238, 0.55), transparent); }
-.podium-wallshadow { background: rgba(28, 20, 10, 0.42); filter: blur(14px); border-radius: 8px; }
+.podium-wallshadow {
+  background: linear-gradient(90deg, transparent, rgba(28, 20, 10, 0.34) 24%, rgba(28, 20, 10, 0.34) 76%, transparent);
+  -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 90%, transparent);
+  mask-image: linear-gradient(transparent, #000 22%, #000 90%, transparent);
+}
 .podium-face {
   background: linear-gradient(rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 18%, rgba(0, 0, 0, 0.35)),
     linear-gradient(90deg, #2a2927 0%, #1a1918 16%, #121211 52%, #0c0c0b 84%, #050505 100%);
@@ -403,7 +408,7 @@ body[data-hot="watches"] .sign[data-cat="watches"] em, body[data-hot="accessorie
 .podium-top { background: linear-gradient(#2a2927, #3d3b38); }
 .podium-top::after {
   content: ""; position: absolute; left: 22%; right: 22%; top: 22%; bottom: 22%; border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.7), transparent); filter: blur(3px);
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.25) 60%, transparent);
 }
 
 /* the department you walk into covers the room */
@@ -411,16 +416,21 @@ body[data-hot="watches"] .sign[data-cat="watches"] em, body[data-hot="accessorie
 
 /* ============================================================ intro + hints */
 .intro {
-  position: fixed; left: 40px; bottom: calc(104px + var(--safe-b)); z-index: 20; pointer-events: none;
+  position: fixed; left: 50%; bottom: calc(92px + var(--safe-b)); z-index: 20; pointer-events: none;
+  transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px);
+  padding: 26px 40px 24px; border-radius: 24px; text-align: center;
+  background: rgba(247, 245, 241, 0.78);
+  backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 24px 60px -24px rgba(40, 30, 15, 0.35);
   transition: opacity 600ms var(--ease), transform 600ms var(--ease);
 }
-.intro-title { margin: 0; font: 400 clamp(44px, 5.2vw, 76px)/0.94 var(--serif); letter-spacing: -0.01em; color: #1a1917; }
+.intro-title { margin: 0; font: 400 clamp(40px, 4.4vw, 62px)/0.94 var(--serif); letter-spacing: -0.01em; color: #1a1917; }
 .intro-title em { font-style: italic; }
-.intro-sub { margin: 14px 0 0; font-size: 16px; line-height: 1.5; color: #5f5a52; max-width: 34ch; }
+.intro-sub { margin: 12px auto 0; font-size: 16px; line-height: 1.5; color: #4a463f; max-width: 30ch; text-wrap: balance; }
 body.ready .intro-title { animation: rise 900ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 body.ready .intro-sub { animation: rise 600ms cubic-bezier(0.22, 1, 0.36, 1) 200ms both; }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
-body.room-touched .intro, body:not([data-view="room"]) .intro { opacity: 0; transform: translateY(8px); }
+body.room-touched .intro, body:not([data-view="room"]) .intro { opacity: 0; transform: translate(-50%, 8px); }
 .hint-phone { display: none; }
 
 .hint {
@@ -648,6 +658,16 @@ body.simple-open .simple { opacity: 1; visibility: visible; transition-delay: 0s
 .sv-price { font-size: 20px; min-width: 96px; }
 .sv-add { flex: 0 1 240px; }
 .sv-more { display: inline-block; margin-top: 18px; font-size: 14px; font-weight: 500; text-decoration: none; border-bottom: 1px solid currentColor; padding-bottom: 2px; }
+/* laptop-height windows: tighten the column so it clears the header and the department bar */
+@media (min-width: 721px) and (max-height: 940px) {
+  .sv-info { padding: 72px 56px 100px 16px; max-height: 100dvh; overflow-y: auto; scrollbar-width: none; }
+  .sv-info::-webkit-scrollbar { display: none; }
+  .sv-name { font-size: clamp(36px, 6.4vh, 56px); margin: 10px 0 12px; }
+  .sv-blurb { -webkit-line-clamp: 2; font-size: 15px; line-height: 1.55; }
+  .sv-specs { margin: 14px 0 4px; font-size: 13px; }
+  .sv-specs div { padding: 7px 0; }
+  .sv-more { margin-top: 12px; }
+}
 .sv-index { position: absolute; left: 32px; bottom: calc(108px + var(--safe-b)); margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
 .sv-index button { display: block; width: 44px; height: 10px; position: relative; }
 .sv-index button::after { content: ""; position: absolute; left: 0; top: 4px; width: 14px; height: 2px; border-radius: 1px; background: var(--line); transition: width 300ms var(--ease), background 300ms; }
@@ -736,7 +756,7 @@ body.bag-open .receipt { transform: none; }
   .hint { bottom: calc(72px + var(--safe-b)); font-size: 12px; }
   .hint-desk { display: none; }
   .hint-phone { display: inline; }
-  .intro { left: 20px; right: 20px; bottom: calc(84px + var(--safe-b)); }
+  .intro { padding: 22px 24px 20px; border-radius: 20px; bottom: calc(84px + var(--safe-b)); }
   .intro-sub { font-size: 15px; }
   .cap-name { font-size: 24px; }
   .caption--box { bottom: calc(98px + var(--safe-b)); }

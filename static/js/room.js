@@ -67,6 +67,7 @@
       el.style.left = -w / 2 + "px";
       el.style.top = -h / 2 + "px";
       el.style.transform = `translate3d(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px,${p.z.toFixed(1)}px) rotateY(${-wall.yaw}deg)${flat ? " rotateX(90deg)" : ""}`;
+      el._edge = [this.at(wall, u - w / 2, v, d), this.at(wall, u + w / 2, v, d)];
       this.world.appendChild(el);
       return p;
     }
@@ -80,7 +81,8 @@
 
     // register an element for culling by the points that bound it
     cullable(el, pts) {
-      this.cull.push({ el, pts, vis: true });
+      // invisible click zones can go early; anything you can see stays until it's right at the lens
+      this.cull.push({ el, pts: pts.concat(el._edge || []), vis: true, near: el.classList.contains("zone") ? 150 : 50 });
     }
 
     build() {
@@ -119,6 +121,7 @@
             { x: x - ts / 2, y: E, z: z - ts / 2 }, { x: x + ts / 2, y: E, z: z - ts / 2 },
             { x: x - ts / 2, y: E, z: z + ts / 2 }, { x: x + ts / 2, y: E, z: z + ts / 2 },
           ]);
+          this.cull[this.cull.length - 1].floor = true; // also hidden when wholly below the screen
         }
       }
 
@@ -152,8 +155,8 @@
     piece(wall, p, u, top, d, w, cls, shadow = true) {
       const a = p.cutAspect || 1, h = w / a;
       if (shadow) {
-        const s = this.node(`piece-shadow ${cls || ""}`, `<img src="${CR.asset(p.cut)}" alt="" draggable="false">`);
-        const sp = this.put(s, wall, u + 10, top + h / 2 + 14, 1, w, h);
+        const s = this.node(`piece-shadow ${cls || ""}`);
+        const sp = this.put(s, wall, u + 14, top + h / 2 + 22, 1, w * 1.02, h * 0.98);
         this.cullable(s, [sp]);
       }
       const el = this.node(`piece ${cls || ""}`, `<img src="${CR.asset(p.cut)}" alt="" draggable="false">`);
@@ -301,15 +304,24 @@
       const { P } = this.m;
       const c = this.camPos();
       this.world.style.transform = `translateZ(${P}px) rotateX(${this.cam.pitch}deg) rotateY(${this.cam.yaw}deg) translate3d(${-c.x}px,${-c.y}px,${-c.z}px)`;
-      // hide anything at or behind the camera plane
+      // hide anything at or behind the camera plane, or wholly off one side of the screen.
+      // Off-screen pieces close to the camera project to huge layers, which the browser
+      // can't keep rasterised while turning — that's what flickered.
       const s = Math.sin(rad(this.cam.yaw)), co = Math.cos(rad(this.cam.yaw));
+      const tf = ((this.m.vw / 2) / P) * 1.12, tv = ((this.m.vh / 2) / P) * 1.12;
       for (const it of this.cull) {
-        let vis = true;
+        let vis = true, left = 0, right = 0, below = 0;
         for (const q of it.pts) {
           const x = q.x - c.x, z = q.z - c.z;
-          const zc = -x * s + z * co; // camera-space depth (negative = in front)
-          if (zc > -40) { vis = false; break; }
+          const depth = x * s - z * co; // distance in front of the camera
+          if (depth < it.near) { vis = false; break; } // too close: projects to a huge, unstable layer
+          const xc = x * co + z * s; // across the screen
+          if (xc < -depth * tf) left++;
+          else if (xc > depth * tf) right++;
+          if (q.y - c.y > depth * tv) below++;
         }
+        const n = it.pts.length;
+        if (vis && (left === n || right === n || (it.floor && below === n))) vis = false;
         if (vis !== it.vis) {
           it.vis = vis;
           it.el.style.visibility = vis ? "" : "hidden";
@@ -382,7 +394,7 @@
     /* ---------------------------------------------------------- input */
     _bind() {
       const el = this.el;
-      let drag = null, wheelT = 0;
+      let drag = null, wheelT = 0, acc = 0, base = 0, spent = 0, last = 0, lastAbs = 0;
       const snap = () => (this.yawTarget = Math.round(this.yawTarget / 90) * 90);
       const touched = () => {
         if (!this.touched) {
@@ -393,11 +405,26 @@
       el.addEventListener("wheel", (e) => {
         if (this.locked || !this.active) return;
         e.preventDefault();
-        const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-        this.yawTarget += clamp(d, -80, 80) * 0.16;
         touched();
+        // One scroll gesture turns one wall. Trackpad momentum keeps firing for a second
+        // after the fingers lift; it is ignored, so the room never snaps back and forth.
+        let d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        if (e.deltaMode === 1) d *= 32;
+        const now = performance.now(), mag = Math.abs(d);
+        const fresh = now - last > 200 || (spent && now - spent > 520 && mag >= 30 && mag >= lastAbs);
+        last = now;
+        lastAbs = mag;
+        if (fresh) { acc = 0; spent = 0; base = Math.round(this.yawTarget / 90) * 90; }
+        if (spent) return;
+        acc += d;
         clearTimeout(wheelT);
-        wheelT = setTimeout(snap, 180);
+        if (Math.abs(acc) >= 60) {
+          spent = now;
+          this.yawTarget = base + Math.sign(acc) * 90;
+        } else {
+          this.yawTarget = base + acc * 0.12; // lean toward the next wall
+          wheelT = setTimeout(() => { if (!spent) this.yawTarget = base; }, 240);
+        }
       }, { passive: false });
       el.addEventListener("pointerdown", (e) => {
         if (this.locked || e.button > 0) return;
@@ -432,9 +459,11 @@
           if (z) CR.ui.go(z.dataset.zone);
           return;
         }
-        // a flick carries you to the next wall
+        // a flick carries you to the next wall, but one swipe never skips past it
         this.yawTarget -= clamp(d.v * 180, -60, 60);
         snap();
+        const from = Math.round(d.yaw0 / 90) * 90;
+        this.yawTarget = clamp(this.yawTarget, from - 90, from + 90);
       };
       window.addEventListener("pointerup", end);
       window.addEventListener("pointercancel", end);
